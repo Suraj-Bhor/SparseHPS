@@ -95,8 +95,18 @@ def main():
         cfg.MODEL.SMPL_HEAD = cfg.MODEL.STAR_HEAD.clone()
     cfg.freeze()
     backbone, head = create_backbone(cfg, load_weights=False), build_smpl_head(cfg)
-    # Official Lightning checkpoint files may contain non-tensor metadata.
-    state = torch.load(checkpoint, map_location="cpu", weights_only=False)["state_dict"]
+    if checkpoint.suffix == ".safetensors":
+        from safetensors.torch import load_file
+
+        state = load_file(str(checkpoint))
+        # Recover initialization buffers from the local licensed TokenHMR bundle.
+        for key in ("init_body_pose", "init_betas", "init_cam"):
+            state[args.head + "_head." + key] = getattr(head, key)
+    else:
+        # Official Lightning checkpoint files may contain non-tensor metadata.
+        state = torch.load(checkpoint, map_location="cpu", weights_only=False)[
+            "state_dict"
+        ]
     for module, prefix in ((backbone, "backbone."), (head, args.head + "_head.")):
         module.load_state_dict(
             {k[len(prefix) :]: v for k, v in state.items() if k.startswith(prefix)},
