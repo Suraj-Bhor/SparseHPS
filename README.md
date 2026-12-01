@@ -10,11 +10,11 @@ SparseHPS estimates a person’s 3D pose and shape from a 2D RGB monocular image
 
 ## STAR regression on video
 
-The direct STAR head predicts a mesh independently for each of the 72 frames in this six-second exercise sequence. The left panel shows the 2D RGB monocular image and the right panel shows its predicted mesh. Play the MP4 on GitHub or click the animation to open the project website. [Play MP4 on GitHub](docs/figures/side-straddle-hops.mp4)
+The direct STAR regressor predicts a mesh independently for each of 144 consecutive frames as a pedestrian turns and climbs an outdoor staircase. The left panel shows the tracked person crop from the 2D RGB monocular sequence. The right panel shows the corresponding STAR prediction. The six-second MP4 plays at 24 frames per second. [Play MP4 on GitHub](docs/figures/downtown-stairs.mp4)
 
-[![Side straddle hops with synchronized RGB input and STAR reconstruction](docs/figures/video-demo.gif)](https://suraj-bhor.github.io/sparsehps/#video-demo)
+[![A pedestrian climbs an outdoor staircase, with synchronized RGB input and STAR reconstruction](docs/figures/downtown-stairs.gif)](https://suraj-bhor.github.io/sparsehps/#video-demo)
 
-Cropped excerpt from *Side Straddle Hops*, filmed by Capt. Matthew Holfinger, U.S. Marine Corps. The original footage is public domain. [Source footage on DVIDS](https://www.dvidshub.net/video/551825/side-straddle-hops)
+Frames 30–173 from the 3DPW sequence `downtown_stairs_00`, by Timo von Marcard and colleagues, ECCV 2018. Person crops use boxes from the 3DPW evaluation annotations. [3D Poses in the Wild](https://virtualhumans.mpi-inf.mpg.de/3DPW/)
 
 ## HBW results
 
@@ -125,6 +125,12 @@ SMPL, SMPL-H, SMPL-X, STAR, network checkpoints and dataset images are obtained 
 SparseHPS builds on [TokenHMR](https://github.com/saidwivedi/TokenHMR), [STAR](https://github.com/ahmedosman/STAR), [SMPL](https://smpl.is.tue.mpg.de/), [SMPL-X](https://github.com/vchoutas/smplx), [PyTorch](https://github.com/pytorch/pytorch) and [PyTorch3D](https://github.com/facebookresearch/pytorch3d). The silhouette and part-based fitting draws on [Differentiable Semantic Rendering](https://dsr.is.tue.mpg.de/). Segmentation uses [Sapiens](https://github.com/facebookresearch/sapiens), [HULK](https://github.com/OpenGVLab/Hulk) and [SAM 2](https://github.com/facebookresearch/sam2). TokenHMR builds on [4D Humans](https://github.com/shubham-goel/4D-Humans), [ViTPose](https://github.com/ViTAE-Transformer/ViTPose) and [T2M-GPT](https://github.com/Mael-zys/T2M-GPT).
 
 The thesis used [BEDLAM](https://bedlam.is.tue.mpg.de/) with [BoMoTo](https://github.com/PerceivingSystems/bomoto) conversion, and evaluated on [3DPW](https://virtualhumans.mpi-inf.mpg.de/3DPW/), [SSP-3D](https://github.com/akashsengupta1997/SSP-3D) and [HBW / SHAPY](https://github.com/muelea/shapy). Mask encoding uses the [COCO API](https://github.com/cocodataset/cocoapi). Please cite the upstream projects and datasets you use.
+
+## Contact
+
+For code questions, contact Suraj Vishwas Bhor at [suraj.bhor@tuebingen.mpg.de](mailto:suraj.bhor@tuebingen.mpg.de) or Sai Kumar Dwivedi at [sai.dwivedi@tuebingen.mpg.de](mailto:sai.dwivedi@tuebingen.mpg.de).
+
+For commercial licensing and questions about business applications, contact [ps-licensing@tue.mpg.de](mailto:ps-licensing@tue.mpg.de).
 
 ## Citation
 
