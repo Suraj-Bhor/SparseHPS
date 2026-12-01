@@ -26,7 +26,7 @@ The table uses unconstrained least squares. Add `--beta-bound 4` to constrain ea
 
 ## Image-based results
 
-Estimating a body from a photograph also depends on the regressor, camera and available image evidence. These are the saved evaluation results for each method. The HBW regressor metric averages images within subjects first. The SSP-3D comparison uses matched fixed-pose silhouette fits with ten coefficients.
+Estimating a body from a 2D RGB monocular image also depends on the regressor, camera and available image evidence. These are the saved evaluation results for each method. The HBW regressor metric averages images within subjects first. The SSP-3D comparison uses matched fixed-pose silhouette fits with ten coefficients.
 
 | Dataset and metric | SMPL / TokenHMR | Direct STAR | Tokenized STAR |
 | --- | ---: | ---: | ---: |
