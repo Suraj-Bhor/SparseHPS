@@ -1,0 +1,88 @@
+# SparseHPS
+
+**3D Human Pose and Shape Estimation using Sparse Statistical Body Models**
+
+Suraj Vishwas Bhor · University of Tübingen · Master’s thesis, 2025
+
+SparseHPS stands for **Sparse-model Human Pose and Shape Estimation**. Fit a 3D STAR body to a photograph. The public demo estimates pose with TokenHMR, segments the person with Sapiens, and refines body shape against the silhouette while accounting for clothing. It saves an OBJ mesh, a visual comparison and fit metrics. The release also supports inference with the thesis STAR regressors when you supply their checkpoints.
+
+## 1. Install
+
+Use Linux, Python 3.10, an NVIDIA GPU and a CUDA toolkit compatible with PyTorch. The example uses PyTorch 2.4.1 and CUDA 11.8. PyTorch3D builds a CUDA extension, so check that `nvcc --version` reports the matching toolkit.
+
+```bash
+git clone https://github.com/Suraj-Bhor/SparseHPS.git
+cd SparseHPS
+conda create -n sparsehps python=3.10 -y
+conda activate sparsehps
+python -m pip install torch==2.4.1 torchvision==0.19.1 --index-url https://download.pytorch.org/whl/cu118
+python -m pip install -r requirements.txt
+python -m pip install "setuptools<81" wheel
+python -m pip install --no-build-isolation chumpy==0.70
+python -m pip install ninja
+python -m pip install --no-build-isolation 'git+https://github.com/facebookresearch/pytorch3d.git@75ebeeaea0908c5527e7b1e305fbc7681382db47'
+```
+
+## 2. Get the models
+
+**TokenHMR and SMPL.** Register on the TokenHMR project page and accept the applicable licenses. Run the authors’ download script in your local checkout. Its basic-demo bundle supplies the baseline network, tokenizer, mean parameters and body assets, including SMPL-H used by the tokenizer. [TokenHMR registration](https://tokenhmr.is.tue.mpg.de/) · [Upstream setup](https://github.com/saidwivedi/TokenHMR#preparing-data-for-basic-setup-required-for-demo)
+
+```bash
+mkdir -p third_party
+git clone https://github.com/saidwivedi/TokenHMR.git third_party/TokenHMR
+git -C third_party/TokenHMR checkout e4c8577d9934432f99d53f44490e7454989b21f7
+(cd third_party/TokenHMR && bash fetch_demo_data.sh)
+```
+
+**STAR.** Register on the STAR website, accept its license, and download the neutral STAR 1.1 model. Extract the neutral `model.npz` locally and place it at `models/star/neutral/model.npz`. Install the authors’ Python implementation separately. [STAR registration and downloads](https://star.is.tue.mpg.de/) · [STAR code and terms](https://github.com/ahmedosman/STAR)
+
+```bash
+mkdir -p models/star/neutral
+python -m pip install --no-deps 'git+https://github.com/ahmedosman/STAR.git@bc6aa8d9be1192ce90d394fdf8898347ec31fe39'
+```
+
+**Sapiens.** Download the 1B Goliath segmentation **TorchScript** checkpoint. The code reads its class names from the matching Sapiens checkout. [Sapiens](https://github.com/facebookresearch/sapiens) · [Checkpoint and model terms](https://huggingface.co/facebook/sapiens-seg-1b-torchscript)
+
+```bash
+git clone https://github.com/facebookresearch/sapiens.git third_party/sapiens
+git -C third_party/sapiens checkout 282497982a100cb99d78f154459195427684190d
+mkdir -p models/sapiens
+curl --fail --location --retry 3 \
+  https://huggingface.co/facebook/sapiens-seg-1b-torchscript/resolve/main/sapiens_1b_goliath_best_goliath_mIoU_7994_epoch_151_torchscript.pt2 \
+  --output models/sapiens/seg-1b.pt2
+```
+
+## 3. Fit your first photograph
+
+Start with a single, full-body person centered in the image. Replace the filename below with your own. For an uncropped image, append `--box LEFT TOP RIGHT BOTTOM` to the prediction command using the person’s bounding box in original-image pixels. Run from the SparseHPS directory.
+
+```bash
+python -m sparsehps.predict --image path/to/person.jpg
+python -m sparsehps.masks --sapiens-model models/sapiens/seg-1b.pt2
+python -m sparsehps.fit --body-model star --betas-init convert --num-betas 10 \
+  --star-model-path models/star/neutral/model.npz --iters 100
+```
+
+Open `runs/demo/fit_v2_out/star_convert/person_panel.png` to inspect the alignment, or load `person_final.obj` from the same directory into Blender. `person_fit.json` contains the initial and final silhouette scores. Use `--base-dir runs/another-photo` consistently on all three commands for another photograph. To refit an existing output with different settings, pass `--overwrite` or choose a new `--output-dir`.
+
+The demo holds pose and camera fixed while fitting shape. Add `--pose-iters 100` to refine root orientation and body pose before shape fitting. For a matched SMPL baseline, run the same fitter with `--body-model smpl --betas-init tokenhmr --num-betas 10 --iters 100`. For the 300-coefficient comparisons, use licensed models with all 300 shape directions.
+
+## Direct STAR prediction and other workflows
+
+- **Thesis regressors.** The direct and tokenized checkpoints are separate from the public TokenHMR baseline. With your own authorized copy of a thesis checkpoint and its matching YAML, run the command below. It writes 72 pose values, ten shape coefficients, crop camera parameters and 6,890 vertices in metres into `runs/direct/npz/person_0_output.npz`. Follow with the mask and fitting commands using `--base-dir runs/direct` and `--betas-init star` for direct STAR initialization.
+- **HULK and SAM 2.** See the checkpoint names, download commands, mask convention and optional SAM 2.1 refinement in the [segmentation guide](docs/segmentation.md).
+- **Evaluations.** See the [experiment guide](docs/experiments.md) for HBW shape-space evaluation and the thesis training setup.
+
+```bash
+python -m sparsehps.predict --head star --image path/to/person.jpg \
+  --checkpoint checkpoints/star.ckpt --config checkpoints/model_config.yaml \
+  --star-model-path models/star/neutral/model.npz --base-dir runs/direct
+```
+
+SMPL, SMPL-H, SMPL-X, STAR, network checkpoints and dataset photographs are obtained separately under their owners’ terms. The source checkout contains no body model parameters, template meshes or trained weights.
+
+## Acknowledgments
+
+SparseHPS builds on [TokenHMR](https://github.com/saidwivedi/TokenHMR), [STAR](https://github.com/ahmedosman/STAR), [SMPL](https://smpl.is.tue.mpg.de/), [SMPL-X](https://github.com/vchoutas/smplx), [PyTorch](https://github.com/pytorch/pytorch) and [PyTorch3D](https://github.com/facebookresearch/pytorch3d). The silhouette and part-based fitting draws on [Differentiable Semantic Rendering](https://dsr.is.tue.mpg.de/). Segmentation uses [Sapiens](https://github.com/facebookresearch/sapiens), [HULK](https://github.com/OpenGVLab/Hulk) and [SAM 2](https://github.com/facebookresearch/sam2). TokenHMR builds on [4D Humans](https://github.com/shubham-goel/4D-Humans), [ViTPose](https://github.com/ViTAE-Transformer/ViTPose) and [T2M-GPT](https://github.com/Mael-zys/T2M-GPT).
+
+The thesis used [BEDLAM](https://bedlam.is.tue.mpg.de/) with [BoMoTo](https://github.com/PerceivingSystems/bomoto) conversion, and evaluated on [3DPW](https://virtualhumans.mpi-inf.mpg.de/3DPW/), [SSP-3D](https://github.com/akashsengupta1997/SSP-3D) and [HBW / SHAPY](https://github.com/muelea/shapy). Mask encoding uses the [COCO API](https://github.com/cocodataset/cocoapi). Please cite the upstream projects and datasets you use.
