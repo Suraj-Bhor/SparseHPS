@@ -135,7 +135,7 @@ We trained the STAR regressors on [BEDLAM](https://bedlam.is.tue.mpg.de/) with [
 
 ## Contact
 
-For code questions, contact Suraj Vishwas Bhor at [suraj.bhor@tuebingen.mpg.de](mailto:suraj.bhor@tuebingen.mpg.de).
+For code questions, contact [Suraj Vishwas Bhor](https://suraj-bhor.github.io/) at [suraj.bhor@tuebingen.mpg.de](mailto:suraj.bhor@tuebingen.mpg.de).
 
 For commercial licensing and questions about business applications, contact [ps-licensing@tue.mpg.de](mailto:ps-licensing@tue.mpg.de).
 
