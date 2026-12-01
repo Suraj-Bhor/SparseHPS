@@ -8,6 +8,14 @@ SparseHPS estimates a person’s 3D pose and shape from a 2D RGB monocular image
 
 [![Paired SMPL and STAR reconstructions on SSP-3D, 3DPW and HBW](docs/figures/reconstructions.webp)](https://suraj-bhor.github.io/sparsehps/#reconstructions)
 
+## STAR regression on video
+
+The direct STAR head predicts a mesh independently for each of the 72 frames in this six-second exercise sequence. The left panel shows the 2D RGB monocular image and the right panel shows its predicted mesh. Play the MP4 on GitHub or click the animation to open the project website. [Play MP4 on GitHub](docs/figures/side-straddle-hops.mp4)
+
+[![Side straddle hops with synchronized RGB input and STAR reconstruction](docs/figures/video-demo.gif)](https://suraj-bhor.github.io/sparsehps/#video-demo)
+
+Cropped excerpt from *Side Straddle Hops*, filmed by Capt. Matthew Holfinger, U.S. Marine Corps. The original footage is public domain. [Source footage on DVIDS](https://www.dvidshub.net/video/551825/side-straddle-hops)
+
 ## HBW results
 
 We measured two things on the ten HBW validation subjects. Given a registered surface, STAR had lower held-out error for 8 of 10 subjects at ten shape coefficients and all ten at 300. For regression from 701 monocular images, SMPL had the lowest subject-averaged error. All values below are mean surface errors in millimetres. Lower is better.
@@ -24,6 +32,16 @@ We measured two things on the ten HBW validation subjects. Given a registered su
 [![Three selected HBW reconstructions showing paired meshes and per-image surface errors](docs/figures/hbw-comparisons.webp)](https://suraj-bhor.github.io/sparsehps/#hbw-examples)
 
 These examples were selected for their improvement with the direct STAR regressor. The tables report the full evaluated set. [Reproduce the shape-space evaluation](docs/experiments.md#reproduce-the-hbw-shape-space-comparison)
+
+## Method
+
+**Learn the STAR regressor.** TokenHMR encodes the person crop and predicts pose, ten STAR shape coefficients and a camera. BoMoTo converts BEDLAM’s SMPL-X annotations into STAR supervision. Training compares the predicted and target keypoints, pose and shape.
+
+![STAR regressor training, from the BEDLAM input and converted target to the supervision losses](docs/figures/star-regression.webp)
+
+**Refine the mesh.** The thesis pipeline uses a whole-person silhouette and body-part masks to refine orientation, pose and shape with a differentiable renderer. Exposed skin constrains the fit from the inside and the clothed silhouette bounds it from the outside. The quickstart uses Sapiens to produce both masks.
+
+![Silhouette-guided fitting stages and differentiable rendering](docs/figures/shape-fitting.webp)
 
 ## 1. Install
 
@@ -97,6 +115,8 @@ python -m sparsehps.predict --head star --image path/to/person.jpg \
   --checkpoint checkpoints/star.ckpt --config checkpoints/model_config.yaml \
   --star-model-path models/star/neutral/model.npz --base-dir runs/direct
 ```
+
+The inference command also accepts a network-only `model.safetensors` via `--checkpoint`. It loads the initialization values from your local TokenHMR download. Both variants require the matching YAML and separately licensed neutral STAR model. The tokenized head also uses the upstream pose tokenizer.
 
 SMPL, SMPL-H, SMPL-X, STAR, network checkpoints and dataset images are obtained separately under their owners’ terms. The source checkout contains no body model parameters, template meshes or trained weights.
 
