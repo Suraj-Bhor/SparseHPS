@@ -1,6 +1,4 @@
-# SparseHPS — Sparse-model Human Pose and Shape Estimation
-
-**3D Human Pose and Shape Estimation using Sparse Statistical Body Models**
+# SparseHPS — 3D Human Pose and Shape Estimation using Sparse Statistical Body Models
 
 University of Tübingen · Master’s thesis, 2025
 
