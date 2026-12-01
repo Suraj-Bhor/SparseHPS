@@ -8,7 +8,7 @@ Use the Goliath 1B segmentation TorchScript weights and class definitions from t
 
 ## HULK
 
-The thesis used HULK for human parsing. Use the authors’ HULK environment for inference. Its release includes separate task checkpoints. Task 17 is LIP parsing, and task 19 is H36M parsing. Choose the task matching the configuration and label vocabulary you use. The authors also require BERT under `experiments/release/`. [HULK installation and evaluation](https://github.com/OpenGVLab/Hulk) · [Task configuration](https://github.com/OpenGVLab/Hulk/blob/main/experiments/release/Hulk_vit-B.yaml) · [Official checkpoints](https://huggingface.co/OpenGVLab/Hulk/tree/main/Pretrain)
+We used HULK to produce body-part masks for silhouette fitting. Use the authors’ HULK environment for inference. Its release includes separate task checkpoints. Task 17 is LIP parsing, and task 19 is H36M parsing. Choose the task matching the configuration and label vocabulary you use. The authors also require BERT under `experiments/release/`. [HULK installation and evaluation](https://github.com/OpenGVLab/Hulk) · [Task configuration](https://github.com/OpenGVLab/Hulk/blob/main/experiments/release/Hulk_vit-B.yaml) · [Official checkpoints](https://huggingface.co/OpenGVLab/Hulk/tree/main/Pretrain)
 
 ```bash
 git clone https://github.com/OpenGVLab/Hulk.git third_party/Hulk

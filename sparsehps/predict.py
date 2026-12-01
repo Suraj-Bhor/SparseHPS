@@ -34,7 +34,7 @@ def main():
         "--head",
         choices=("smpl", "star"),
         default="smpl",
-        help="public TokenHMR initialization or thesis STAR checkpoint",
+        help="public TokenHMR initialization or trained STAR checkpoint",
     )
     parser.add_argument("--checkpoint", type=Path)
     parser.add_argument("--config", type=Path)

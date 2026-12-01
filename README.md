@@ -1,20 +1,27 @@
 # SparseHPS — 3D Human Pose and Shape Estimation using Sparse Statistical Body Models
 
-University of Tübingen · Master’s thesis, 2025
-
 [<img src="docs/figures/globe.svg" width="16" height="16" alt=""> Project website](https://suraj-bhor.github.io/sparsehps/)
 
-SparseHPS estimates a person’s 3D pose and shape from a 2D RGB monocular image. The public demo estimates pose with TokenHMR, segments the person with Sapiens, and refines body shape against the silhouette while accounting for clothing. It saves an OBJ mesh, a visual comparison and fit metrics. The release also supports inference with the thesis STAR regressors when you supply their checkpoints.
+SparseHPS estimates a person’s 3D pose and shape from a 2D RGB monocular image. The public demo estimates pose with TokenHMR, segments the person with Sapiens, and refines body shape against the silhouette while accounting for clothing. It saves an OBJ mesh, a visual comparison and fit metrics. The release also supports inference with the direct and tokenized STAR regressors when you supply their checkpoints.
 
 [![Paired SMPL and STAR reconstructions on SSP-3D, 3DPW and HBW](docs/figures/reconstructions.webp)](https://suraj-bhor.github.io/sparsehps/#reconstructions)
 
-## STAR regression on video
+## SMPL and STAR in motion
 
-The direct STAR regressor predicts a mesh independently for each of 144 consecutive frames as a pedestrian turns and climbs an outdoor staircase. The left panel shows the tracked person crop from the 2D RGB monocular sequence. The right panel shows the corresponding STAR prediction. The six-second MP4 plays at 24 frames per second. [Play MP4 on GitHub](docs/figures/downtown-stairs.mp4)
+On the left, SMPL and STAR each fit ten shape coefficients to the same SAM 2 person silhouettes from 144 consecutive 3DPW frames. Each fit starts from its own direct regressor and keeps pose and camera fixed. On the right, a controlled experiment rotates only the left knee of a mean-shape body from T-pose to 90° and back.
 
-[![A pedestrian climbs an outdoor staircase, with synchronized RGB input and STAR reconstruction](docs/figures/downtown-stairs.gif)](https://suraj-bhor.github.io/sparsehps/#video-demo)
+[![Matched staircase reconstructions beside a single-knee sweep showing SMPL and STAR corrective weights and vertex displacements](docs/figures/stairs-and-knee.gif)](https://suraj-bhor.github.io/sparsehps/#video-demo)
 
-Frames 30–173 from the 3DPW sequence `downtown_stairs_00`, by Timo von Marcard and colleagues, ECCV 2018. Person crops use boxes from the 3DPW evaluation annotations. [3D Poses in the Wild](https://virtualhumans.mpi-inf.mpg.de/3DPW/)
+| Left-knee experiment | SMPL | STAR 1.1 |
+| --- | ---: | ---: |
+| Active corrective blend shapes at T-pose | 0 / 207 | 0 / 93 |
+| Active corrective blend shapes at 90° | 4 / 207 | 2 / 93 |
+| Vertices with any corrective offset at 90° | 6,890 / 6,890 | 1,149 / 6,890 |
+| Vertices with a corrective offset ≥ 0.1 mm at 90° | 6,883 | 1,148 |
+
+STAR’s knee correction reaches **83.3% fewer vertices** in this sweep. Across the entire rotation-dependent corrective basis, **75.1%** of STAR’s coordinate weights are exactly zero, compared with **0.0%** for SMPL. One live weight is shown per model, sin(θ) for SMPL and sin(θ/2) for STAR, where θ is knee flexion. The heat map shows corrective displacement in millimetres before skinning. The bend itself comes from joint rotation and skinning. STAR’s 93 inputs include 92 rotation features and one shape-dependent feature, held at zero here. [Reproduce the knee sweep](docs/experiments.md#measure-pose-corrective-sparsity)
+
+Footage from `downtown_stairs_00`, frames 30–173, by Timo von Marcard and colleagues, ECCV 2018. [3DPW dataset](https://virtualhumans.mpi-inf.mpg.de/3DPW/) · [STAR model](https://star.is.tue.mpg.de/) · [SMPL model](https://smpl.is.tue.mpg.de/)
 
 ## HBW results
 
@@ -39,7 +46,7 @@ These examples were selected for their improvement with the direct STAR regresso
 
 ![STAR regressor training, from the BEDLAM input and converted target to the supervision losses](docs/figures/star-regression.webp)
 
-**Refine the mesh.** The thesis pipeline uses a whole-person silhouette and body-part masks to refine orientation, pose and shape with a differentiable renderer. Exposed skin constrains the fit from the inside and the clothed silhouette bounds it from the outside. The quickstart uses Sapiens to produce both masks.
+**Refine the mesh.** SparseHPS uses a whole-person silhouette and body-part masks to refine orientation, pose and shape with a differentiable renderer. Exposed skin constrains the fit from the inside and the clothed silhouette bounds it from the outside. The quickstart uses Sapiens to produce both masks.
 
 ![Silhouette-guided fitting stages and differentiable rendering](docs/figures/shape-fitting.webp)
 
@@ -106,9 +113,9 @@ The demo holds pose and camera fixed while fitting shape. Add `--pose-iters 100`
 
 ## Direct STAR prediction and other workflows
 
-- **Thesis regressors.** The direct and tokenized checkpoints are separate from the public TokenHMR baseline. With your own authorized copy of a thesis checkpoint and its matching YAML, run the command below. It writes 72 pose values, ten shape coefficients, crop camera parameters and 6,890 vertices in metres into `runs/direct/npz/person_0_output.npz`. Follow with the mask and fitting commands using `--base-dir runs/direct` and `--betas-init star` for direct STAR initialization.
+- **STAR regressors.** The direct and tokenized checkpoints are separate from the public TokenHMR baseline. With your own authorized copy of a STAR checkpoint and its matching YAML configuration, run the command below. It writes 72 pose values, ten shape coefficients, crop camera parameters and 6,890 vertices in metres into `runs/direct/npz/person_0_output.npz`. Follow with the mask and fitting commands using `--base-dir runs/direct` and `--betas-init star` for direct STAR initialization.
 - **HULK and SAM 2.** See the checkpoint names, download commands, mask convention and optional SAM 2.1 refinement in the [segmentation guide](docs/segmentation.md).
-- **Evaluations.** See the [experiment guide](docs/experiments.md) for HBW shape-space evaluation and the thesis training setup.
+- **Evaluations.** See the [experiment guide](docs/experiments.md) for HBW shape-space evaluation and the STAR regressor training setup.
 
 ```bash
 python -m sparsehps.predict --head star --image path/to/person.jpg \
@@ -124,17 +131,17 @@ SMPL, SMPL-H, SMPL-X, STAR, network checkpoints and dataset images are obtained 
 
 SparseHPS builds on [TokenHMR](https://github.com/saidwivedi/TokenHMR), [STAR](https://github.com/ahmedosman/STAR), [SMPL](https://smpl.is.tue.mpg.de/), [SMPL-X](https://github.com/vchoutas/smplx), [PyTorch](https://github.com/pytorch/pytorch) and [PyTorch3D](https://github.com/facebookresearch/pytorch3d). The silhouette and part-based fitting draws on [Differentiable Semantic Rendering](https://dsr.is.tue.mpg.de/). Segmentation uses [Sapiens](https://github.com/facebookresearch/sapiens), [HULK](https://github.com/OpenGVLab/Hulk) and [SAM 2](https://github.com/facebookresearch/sam2). TokenHMR builds on [4D Humans](https://github.com/shubham-goel/4D-Humans), [ViTPose](https://github.com/ViTAE-Transformer/ViTPose) and [T2M-GPT](https://github.com/Mael-zys/T2M-GPT).
 
-The thesis used [BEDLAM](https://bedlam.is.tue.mpg.de/) with [BoMoTo](https://github.com/PerceivingSystems/bomoto) conversion, and evaluated on [3DPW](https://virtualhumans.mpi-inf.mpg.de/3DPW/), [SSP-3D](https://github.com/akashsengupta1997/SSP-3D) and [HBW / SHAPY](https://github.com/muelea/shapy). Mask encoding uses the [COCO API](https://github.com/cocodataset/cocoapi). Please cite the upstream projects and datasets you use.
+We trained the STAR regressors on [BEDLAM](https://bedlam.is.tue.mpg.de/) with [BoMoTo](https://github.com/PerceivingSystems/bomoto) conversion, and evaluated on [3DPW](https://virtualhumans.mpi-inf.mpg.de/3DPW/), [SSP-3D](https://github.com/akashsengupta1997/SSP-3D) and [HBW / SHAPY](https://github.com/muelea/shapy). Mask encoding uses the [COCO API](https://github.com/cocodataset/cocoapi). Please cite the upstream projects and datasets you use.
 
 ## Contact
 
-For code questions, contact Suraj Vishwas Bhor at [suraj.bhor@tuebingen.mpg.de](mailto:suraj.bhor@tuebingen.mpg.de) or Sai Kumar Dwivedi at [sai.dwivedi@tuebingen.mpg.de](mailto:sai.dwivedi@tuebingen.mpg.de).
+For code questions, contact Suraj Vishwas Bhor at [suraj.bhor@tuebingen.mpg.de](mailto:suraj.bhor@tuebingen.mpg.de).
 
 For commercial licensing and questions about business applications, contact [ps-licensing@tue.mpg.de](mailto:ps-licensing@tue.mpg.de).
 
 ## Citation
 
-For the project and code, use the project citation. For the written thesis, use the thesis citation.
+Use the first entry to cite the project and code, and the second to cite the research report.
 
 ```bibtex
 @misc{bhor2025poseProject,
@@ -142,14 +149,13 @@ For the project and code, use the project citation. For the written thesis, use 
             Brandt, Holger and Black, Michael J.},
   title  = {{3D Human Pose and Shape Estimation using Sparse Statistical Body Models}},
   year   = {2025},
-  url    = {https://suraj-bhor.github.io/sparsehps/},
-  note   = {Research project accompanying the master's thesis}
+  url    = {https://suraj-bhor.github.io/sparsehps/}
 }
 
-@mastersthesis{bhor2025pose,
+@misc{bhor2025pose,
   author = {Bhor, Suraj Vishwas},
   title  = {{3D Human Pose and Shape Estimation using Sparse Statistical Body Models}},
-  school = {University of T{\"u}bingen},
+  howpublished = {University of T{\"u}bingen},
   year   = {2025}
 }
 ```

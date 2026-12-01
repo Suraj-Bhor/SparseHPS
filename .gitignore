@@ -29,5 +29,5 @@ __pycache__/
 *.gif
 *.mp4
 *.blend
-!docs/figures/downtown-stairs.gif
-!docs/figures/downtown-stairs.mp4
+!docs/figures/stairs-and-knee.gif
+!docs/figures/stairs-and-knee.mp4

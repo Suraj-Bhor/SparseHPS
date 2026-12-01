@@ -36,8 +36,23 @@ Estimating a body from a 2D RGB monocular image also depends on the regressor, c
 
 On SSP-3D, ground-truth silhouette IoU was 0.7545 for SMPL and 0.7547 for STAR across 311 images and 62 subjects. The subject-bootstrap 95% interval for STAR minus SMPL was −0.0015 to +0.0017. This comparison found no clear silhouette advantage. [SSP-3D dataset and annotations](https://github.com/akashsengupta1997/SSP-3D)
 
-## How the thesis trained the STAR regressors
+## Training the STAR regressors
 
-The thesis converted BEDLAM SMPL-X sequences into STAR targets using mesh correspondence and body-model fitting. A 7 mm mean vertex-error threshold retained 16,453 sequences. The image backbone feeds either a direct pose decoder or a token classifier with a pretrained pose tokenizer. Both heads also predict ten STAR shape coefficients and a crop camera. [BEDLAM](https://bedlam.is.tue.mpg.de/) · [BoMoTo](https://github.com/PerceivingSystems/bomoto) · [TokenHMR](https://github.com/saidwivedi/TokenHMR)
+We converted BEDLAM SMPL-X sequences into STAR targets using mesh correspondence and body-model fitting. A 7 mm mean vertex-error threshold retained 16,453 sequences. The image backbone feeds either a direct pose decoder or a token classifier with a pretrained pose tokenizer. Both heads also predict ten STAR shape coefficients and a crop camera. [BEDLAM](https://bedlam.is.tue.mpg.de/) · [BoMoTo](https://github.com/PerceivingSystems/bomoto) · [TokenHMR](https://github.com/saidwivedi/TokenHMR)
 
-The thesis reports 100,000 iterations on four A100 GPUs, batch size 48 and learning rate 5 × 10⁻⁶. Loss weights were 0.05 for 3D joints, 0.01 for 2D joints, 0.001 for pose and 0.0005 for shape. The release provides inference for both trained heads. Repeating the original training run requires the separate training implementation and converted BEDLAM labels. [STAR inference command](../README.md#direct-star-prediction-and-other-workflows)
+We trained for 100,000 iterations on four A100 GPUs with a batch size of 48 and a learning rate of 5 × 10⁻⁶. Loss weights were 0.05 for 3D joints, 0.01 for 2D joints, 0.001 for pose and 0.0005 for shape. The release provides inference for both trained heads. Repeating the original training run requires the separate training implementation and converted BEDLAM labels. [STAR inference command](../README.md#direct-star-prediction-and-other-workflows)
+
+
+## Measure pose-corrective sparsity
+
+Use the neutral SMPL model and neutral STAR 1.1 model from the setup guide. The command measures offsets before linear blend skinning, with all shape coefficients zero and a rotation only about the left knee’s local x-axis. A nonzero feature weight activates its corresponding corrective blend shape. A vertex counts as affected when the Euclidean norm of its resulting corrective offset is positive. The 0.1 mm column gives a second count at a common physical threshold.
+
+```bash
+python -m sparsehps.pose_sparsity \
+  --smpl-model third_party/TokenHMR/data/body_models/smpl/SMPL_NEUTRAL.pkl \
+  --star-model models/star/neutral/model.npz --degrees 0 30 60 90
+```
+
+The global sparsity column counts exact zeros across all vertex coordinates and rotation-dependent basis columns (207 for SMPL, 92 for STAR). The active-weight denominator includes STAR’s additional shape-dependent channel. Single-joint activation counts depend on the axis and angle of rotation.
+
+For the accompanying staircase demo, Sapiens supplies the initial person mask and SAM 2.1 tracks it through the clip. Each direct regressor supplies pose, camera and ten initial shape coefficients. The fitter takes up to 25 shape updates per frame with silhouette coverage, containment and the shape prior. This demonstration uses the whole-person silhouette for both overlap terms and disables the clothing distance-transform term.

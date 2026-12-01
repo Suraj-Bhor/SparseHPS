@@ -1,4 +1,4 @@
-"""Optional two-stage silhouette refinement adapted from the thesis pose optimizer."""
+"""Optional two-stage refinement of body pose against a silhouette."""
 
 import torch
 from scipy.ndimage import distance_transform_edt
